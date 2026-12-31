@@ -58,6 +58,12 @@
             box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
         }
 
+        .lead-feedback { margin: 0 0 1rem; border: 1px solid #fecaca; border-radius: 14px; background: #fff5f5; padding: 14px; color: #9f1239; font-size: 14px; line-height: 1.5; text-align: left; display: flex; gap: 12px; align-items: flex-start; }
+        .lead-feedback[hidden] { display: none !important; }
+        .lead-feedback svg { width: 21px; height: 21px; flex: none; margin-top: 2px; }
+        .lead-feedback strong { display: block; font-size: 15px; }
+        #contactInput[aria-invalid="true"] { border: 1px solid #be123c; }
+        #contactInput:focus-visible, #submitBtn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 3px; }
         .bg-grid-lines {
             background-image: linear-gradient(to right, rgba(37, 99, 235, 0.03) 1px, transparent 1px),
                               linear-gradient(to bottom, rgba(37, 99, 235, 0.03) 1px, transparent 1px);
@@ -133,12 +139,13 @@
                 Bloquez votre place dès aujourd'hui pour faire partie des premiers commerçants livrés à notre tarif de prélancement.
             </p>
             
-            <form id="leadForm" class="space-y-4 text-left">
+            <form id="leadForm" novalidate class="space-y-4 text-left">
                 <div class="relative">
-                    <input type="text" id="contactInput" name="contact" placeholder="Votre email ou numéro WhatsApp..." required
+                    <input type="text" id="contactInput" name="contact" placeholder="Votre email ou numéro WhatsApp..." aria-describedby="leadFeedback" required
                         class="w-full px-4 py-3.5 bg-slate-50/60 border border-slate-200 rounded-xl focus:outline-none focus:ring-0 focus:border-blue-600 focus:bg-white text-center font-semibold text-base transition-all duration-200 text-slate-900 placeholder-slate-400">
                 </div>
                 
+                <div id="leadFeedback" class="lead-feedback" role="alert" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01" stroke-linecap="round"/></svg><div><strong id="leadFeedbackTitle"></strong><span id="leadFeedbackText"></span></div></div>
                 <button type="submit" id="submitBtn"
                     class="shine-effect w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-4 px-6 rounded-xl shadow-lg shadow-blue-600/20 transition-all duration-200 text-base tracking-wide flex items-center justify-center space-x-2 group cursor-pointer disabled:bg-blue-400">
                     <span id="btnText">Ça m'intéresse, je réserve ma place !</span>
@@ -247,9 +254,26 @@
         // URL de ton canal officiel mis à jour
         const whatsappUrl = "https://whatsapp.com/channel/0029VbCkYqH5vKAAx2o0Ju3T";
 
+        const feedback = document.getElementById('leadFeedback');
+        const clearFeedback = () => {
+            feedback.hidden = true;
+            contactInput.removeAttribute('aria-invalid');
+        };
+        const showFeedback = (title, detail, invalid = false) => {
+            document.getElementById('leadFeedbackTitle').textContent = title;
+            document.getElementById('leadFeedbackText').textContent = detail;
+            feedback.hidden = false;
+            if (invalid) { contactInput.setAttribute('aria-invalid', 'true'); contactInput.focus(); }
+        };
+        contactInput.addEventListener('input', clearFeedback);
         form.addEventListener('submit', function(event) {
             event.preventDefault();
-            
+            if (submitBtn.disabled) return;
+            clearFeedback();
+            if (!contactInput.value.trim()) {
+                showFeedback("Contact requis", "Renseignez votre adresse e-mail ou votre numéro WhatsApp.", true);
+                return;
+            }
             submitBtn.disabled = true;
             btnText.innerText = "Enregistrement en cours...";
 
@@ -272,13 +296,13 @@
                         window.location.href = whatsappUrl;
                     }, 2500);
                 } else {
-                    alert("Une petite erreur est survenue. Veuillez réessayer.");
+                    showFeedback("Enregistrement impossible", "Une erreur est survenue. Vos informations sont conservées ; veuillez réessayer.");
                     submitBtn.disabled = false;
                     btnText.innerText = "Ça m'intéresse, je réserve ma place !";
                 }
             })
             .catch(error => {
-                alert("Erreur réseau. Vérifiez votre connexion.");
+                showFeedback("Connexion indisponible", "Vérifiez votre connexion, puis réessayez. Vos informations sont conservées.");
                 submitBtn.disabled = false;
                 btnText.innerText = "Ça m'intéresse, je réserve ma place !";
             });
